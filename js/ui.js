@@ -1,70 +1,55 @@
-document.addEventListener("DOMContentLoaded", () => {
-    if (window.lucide) {
-        lucide.createIcons();
-    }
+import { routes, webOrigin } from './config.js';
+import './translator.js';
 
-    const langToggleBtn = document.getElementById("lang-toggle-btn");
-    const langDropdown = document.getElementById("lang-dropdown");
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const origin = webOrigin || (local ? 'http://localhost:5173' : '');
+const pending = document.querySelector('#acceso');
+let web = null;
+try {
+  const url = origin && new URL(origin);
+  if (url && ['http:', 'https:'].includes(url.protocol)) web = url;
+} catch {
+  // A missing or invalid configuration leaves the access information visible.
+}
+if (web) {
+  for (const link of document.querySelectorAll('[data-app]')) {
+    link.href = new URL(routes[link.dataset.app], web).href;
+  }
+} else {
+  pending.hidden = false;
+  for (const link of document.querySelectorAll('[data-app]')) link.href = '#acceso';
+}
 
-    if (langToggleBtn && langDropdown) {
-        langToggleBtn.addEventListener("click", (event) => {
-            event.stopPropagation();
-            langDropdown.classList.toggle("hidden");
-        });
-
-        document.addEventListener("click", (event) => {
-            if (!langToggleBtn.contains(event.target) && !langDropdown.contains(event.target)) {
-                langDropdown.classList.add("hidden");
-            }
-        });
-    }
-
-    document.querySelectorAll("[data-view]").forEach((link) => {
-        link.addEventListener("click", (event) => {
-            event.preventDefault();
-            const viewId = link.getAttribute("data-view");
-            const scrollTarget = link.getAttribute("data-scroll-target");
-            showView(viewId, scrollTarget);
-        });
-    });
-
-    document.querySelectorAll("[data-carousel-target]").forEach((button) => {
-        button.addEventListener("click", () => {
-            const carouselId = button.getAttribute("data-carousel-target");
-            const direction = button.getAttribute("data-direction") || "right";
-            scrollCarousel(carouselId, direction);
-        });
-    });
+const toggle = document.querySelector('.menu-toggle');
+const nav = document.querySelector('#site-navigation');
+const narrow = matchMedia('(max-width: 68rem)');
+function toggleMenu(open) {
+  toggle.setAttribute('aria-expanded', String(open));
+  nav.hidden = narrow.matches && !open;
+}
+function syncMenu() {
+  toggle.hidden = !narrow.matches;
+  toggleMenu(false);
+}
+syncMenu();
+narrow.addEventListener('change', syncMenu);
+toggle.addEventListener('click', () => toggleMenu(toggle.getAttribute('aria-expanded') !== 'true'));
+nav.addEventListener('click', event => {
+  if (event.target.closest('a') && narrow.matches) toggleMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+  toggleMenu(false);
+  toggle.focus();
 });
 
-function scrollCarousel(id, direction) {
-    const track = document.getElementById(id);
-    if (!track) return;
-
-    const scrollAmount = 350;
-    const offset = direction === "left" ? -scrollAmount : scrollAmount;
-
-    track.scrollBy({ left: offset, behavior: "smooth" });
-}
-
-function showView(viewId, scrollTargetId) {
-    document.querySelectorAll(".page-view").forEach((view) => {
-        view.classList.add("hidden");
-    });
-
-    const view = document.getElementById(viewId);
-    if (!view) return;
-
-    view.classList.remove("hidden");
-    window.scrollTo(0, 0);
-
-    if (scrollTargetId) {
-        const target = document.getElementById(scrollTargetId);
-        if (target) {
-            target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const observe = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.classList.add('enter');
+      observe.unobserve(target);
     }
+  }, { threshold: .1 });
+  document.querySelectorAll('[data-reveal]').forEach(section => observe.observe(section));
 }
-
-window.showView = showView;
-window.scrollCarousel = scrollCarousel;
