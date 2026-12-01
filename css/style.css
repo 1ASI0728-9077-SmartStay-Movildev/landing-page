@@ -120,9 +120,6 @@
     box-shadow: 0 15px 30px rgba(44, 62, 145, 0.2);
 }
 
-.team-member-card img { transition: transform 0.3s ease; }
-.team-member-card:hover img { transform: scale(1.05); }
-
 .testimonial-blob { clip-path: polygon(41% 5%, 83% 10%, 100% 50%, 79% 94%, 34% 97%, 0% 63%); }
 
 /* === PRICING PAGE STYLING === */
